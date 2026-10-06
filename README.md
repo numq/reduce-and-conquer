@@ -1,14 +1,17 @@
 # Reduce & Conquer
 
+[![Maven Central](https://img.shields.io/maven-central/v/io.github.numq/reduce-and-conquer.svg?label=Maven%20Central&style=for-the-badge)](https://central.sonatype.com/artifact/io.github.numq/reduce-and-conquer)
 [![medium](https://img.shields.io/badge/Medium-12100E?style=for-the-badge&logo=medium&logoColor=white)](https://medium.com/@numq/stop-fighting-your-state-reduce-and-conquer-it-da75158cde54)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](https://opensource.org/licenses/MIT)
 
 *Reduce. Conquer. Repeat.*
 
-___
+---
 
 ## Navigation
 
 - [About](#about)
+- [Installation](#installation)
 - [Core Principles](#core-principles)
 - [Mathematical Core](#mathematical-core)
 - [Universal Architecture Components](#universal-architecture-components)
@@ -16,17 +19,16 @@ ___
 - [Overview](#overview)
     - [State](#state)
     - [Command](#command)
-    - [Event](#Event)
+    - [Event](#event)
     - [Effect](#effect)
     - [Feature](#feature)
     - [Reducer](#reducer)
     - [Transition](#transition)
     - [Effect System](#effect-system)
-- [Mathematical proof](#mathematical-proof)
+- [Mathematical Foundation](#mathematical-foundation)
     - [Definition](#definition)
-    - [Proposition](#proposition)
-    - [Proof of Associativity](#proof-of-associativity)
-    - [Proof of Commutativity](#proof-of-commutativity)
+    - [Composition & Associativity](#composition--associativity)
+    - [Conditional Commutativity](#conditional-commutativity)
     - [Conclusion](#conclusion)
 - [Comparison with popular patterns](#comparison-with-popular-patterns)
     - [Model-View-Controller (MVC)](#model-view-controller-mvc)
@@ -46,85 +48,85 @@ ___
 - [More examples](#more-examples)
 - [License](#license)
 
+---
+
 ## About
 
-**Reduce & Conquer** is a state management architecture for Kotlin Multiplatform and Compose Multiplatform. A deterministic,
-boilerplate-free alternative to MVI and TEA patterns, it provides strict unidirectional data flow (UDF) and robust
-side-effect isolation in commonMain — purpose-built for scalable multiplatform app architecture.
+**Reduce & Conquer** is a state management architecture for Kotlin Multiplatform and Compose Multiplatform. A
+deterministic, boilerplate-free alternative to MVI and TEA patterns, it provides strict unidirectional data flow (UDF)
+and robust side-effect isolation in `commonMain` — purpose-built for scalable multiplatform applications.
 
 <p align="center">
   <img src="./media/diagram.svg" alt="Layers" width="512"/>
 </p>
 
-This repository contains a reference implementation and comprehensive [example](#example-proof-of-concept) demonstrating
-how the pattern integrates with Clean Architecture, using a Pokédex application built with Compose Multiplatform as the
-demonstration vehicle.
+This repository contains the reference implementation and a comprehensive [example](#example-proof-of-concept)
+demonstrating how the pattern integrates with Clean Architecture, using a Pokédex application built with Compose
+Multiplatform as the demonstration vehicle.
+
+---
+
+## Installation
+
+Add the dependency to your project:
+
+```kotlin
+// build.gradle.kts
+commonMain.dependencies {
+    implementation("io.github.numq:reduce-and-conquer:1.0.0")
+}
+```
+
+---
 
 ## Core Principles
 
 ### Purity & Determinism
 
 Business logic resides in pure functions without side effects. Given the same State and Command, you always get the same
-Transition—enabling time-travel debugging, reproducible testing, and formal verification.
+`Transition` — enabling time-travel debugging, reproducible testing, and formal verification.
 
 ### Explicit Side Effects
 
-All non-deterministic operations—network calls, database access, timers—are encapsulated in Effects. The reduction core
-remains pure, while effects are managed through a structured system.
+All non-deterministic operations — network calls, database access, timers, reactive streams — are encapsulated in
+declarative `Effect`s. The reduction core remains pure, while effects are managed by the runtime engine.
 
 ### Unidirectional Data Flow
 
-Data flows in a single direction: **Command → Reducer → (State, Events, Effects) → Command**. This eliminates circular
-dependencies and makes system behavior traceable.
+Data flows strictly in a single loop: **Command → Reducer → (State, Events, Effects) → Command**. This eliminates
+circular dependencies and makes system transitions completely traceable.
 
 ### Mathematical Formalization
 
-Every architectural decision is backed by **formal proofs**. The system's properties aren't just conventions—they're
-mathematically guaranteed.
+Every architectural decision is backed by mathematical foundations of state machines and monoidal transition
+composition.
+
+---
 
 ## Mathematical Core
 
-At the heart of the pattern lies a single, pure function:
+At the heart of the pattern lies a single, pure transition function:
 
 ```
 reduce :: (State, Command) → (State, [Event], [Effect])
 ```
 
-This function must satisfy algebraic laws:
+- **Sequential Composability**: State transitions over a stream of commands form a well-defined sequential fold.
+- **Side-Effect Purity**: Side effects are descriptions of work (`Action`, `Stream`, `Cancel`), not executions.
+- **Separation of Concerns**: State updates, external notifications (`Event`), and deferred work (`Effect`) do not
+  pollute one another.
 
-- Associativity: Sequential command application is order-independent
-
-- Commutativity (where applicable): Parallel commands produce consistent results
-
-- Idempotency: Repeated commands yield identical outcomes
-
-These properties are formally proven and enable:
-
-- Deterministic state management
-
-- Formal verification capabilities
-
-- Predictable system behavior
+---
 
 ## Universal Architecture Components
 
-The pattern defines four core abstractions that work together to form a complete system:
+The pattern defines four core abstractions:
 
-1. State
-   The immutable representation of system state at any point in time. States are idempotent and deterministic—replaying
-   the same commands always produces identical states.
-
-2. Command
-   An intention to change the system. Commands are declarative messages that describe "what should happen" without
-   specifying implementation details.
-
-3. Event
-   A notification that something occurred. Events are fire-and-forget messages emitted during state transitions, useful
-   for auditing, logging, or external notifications.
-
-4. Effect
-   A structured side operation. Effects manage asynchronous work, reactive streams, or external interactions while
-   maintaining purity in the core reduction logic.
+1. **State**: The immutable representation of component state at any given point in time.
+2. **Command**: An intention to trigger a state transition or schedule an effect.
+3. **Event**: A one-time notification emitted during a transition (for UI side-channels like Snackbars, Toasts, or
+   navigation).
+4. **Effect**: A structured asynchronous instruction (`Action`, `Stream`, `Cancel`) executed by the feature runtime.
 
 ```mermaid
 graph LR
@@ -134,16 +136,17 @@ graph LR
     Reducer --> Events["📨 Events"]
     Reducer --> Effects["⚡ Effects"]
     Effects -->|execute| Command
-    Events -->|notify| External["🌍 External Systems"]
+    Events -->|notify| External["🌍 External Systems / UI"]
 ```
+
+---
 
 ## Universal Implementation
 
-While this repository demonstrates the pattern in Kotlin with Compose Multiplatform, **Reduce & Conquer** is
-fundamentally platform-agnostic. The same mathematical principles apply across any language, framework, or domain.
+While this repository provides a Kotlin Multiplatform library, **Reduce & Conquer** is fundamentally platform-agnostic:
 
 <details>
-<summary>Typescript</summary>
+<summary>TypeScript</summary>
 
 ```typescript
 interface Transition<S, C, E> {
@@ -162,15 +165,13 @@ const useFeature = <S, C, E>(
     const processTransition = (transition: Transition<S, C, E>) => {
         transition.events.forEach(e => onEvent?.(e));
         transition.effects.forEach(effect => {
-
+            // execute side-effects and dispatch results
         });
     };
 
     const [state, dispatch] = useReducer((currentState: S, command: C) => {
         const transition = reducer(currentState, command);
-
         setTimeout(() => processTransition(transition), 0);
-
         return transition.state;
     }, initialState);
 
@@ -217,7 +218,6 @@ final class Feature<R: Reducer> {
     @MainActor
     func execute(_ command: R.Command) {
         let transition = reducer.reduce(state: state, command: command)
-        
         self.state = transition.state
         
         transition.events.forEach { processEvent($0) }
@@ -276,27 +276,7 @@ class Feature<State, Command, Event> {
     }
   }
 
-  void _processEffect(Effect<Command> effect) async {
-  
-  }
-}
-
-class FeatureBuilder<State, Command, Event> extends StatelessWidget {
-  final Feature<State, Command, Event> feature;
-  final Widget Function(BuildContext context, State state, void Function(Command) execute) builder;
-
-  const FeatureBuilder({required this.feature, required this.builder});
-
-  @override
-  Widget build(BuildContext context) {
-    return StreamBuilder<State>(
-      stream: feature.state,
-      builder: (context, snapshot) {
-        final state = snapshot.data ?? feature.initialState;
-        return builder(context, state, feature.execute);
-      },
-    );
-  }
+  void _processEffect(Effect<Command> effect) async { /* ... */ }
 }
 ```
 
@@ -336,11 +316,8 @@ where
 {
     pub async fn execute(&self, command: R::Command) {
         let mut state_guard = self.state.lock().unwrap();
-        
         let transition = self.reducer.reduce(state_guard.clone(), command);
-        
         *state_guard = transition.state;
-        
         drop(state_guard);
 
         for effect in transition.effects {
@@ -421,18 +398,6 @@ emitEvent e = tell $ SideEffects (fromList [e]) mempty
 emitEffect :: Effect c -> StateT s (Writer (SideEffects c e)) ()
 emitEffect f = tell $ SideEffects mempty (fromList [f])
 
-counterReducer :: ReducerM Int String String
-counterReducer "increment" = do
-  modify (+1)
-  emitEvent "Incremented"
-  
-counterReducer "reset" = do
-  put 0
-  emitEvent "ResetDone"
-  emitEffect (Cancel "timer")
-
-counterReducer _ = return ()
-
 runReducer :: ReducerM s c e -> s -> c -> (s, [e], [Effect c])
 runReducer reducer s cmd = 
   let ((_, nextState), sideEffects) = runWriter (runStateT (reducer cmd) s)
@@ -441,161 +406,124 @@ runReducer reducer s cmd =
 
 </details>
 
+---
+
 ## Overview
-
-**Reduce & Conquer** is a universal architectural pattern based on a rigorous mathematical model where state transitions
-are
-governed by pure reduction functions:
-
-$$R: S \times C \rightarrow (S, Ev, Ef)$$
-
-This establishes a predictable, testable, and composable foundation for software systems across any platform, framework,
-or domain.
 
 ```mermaid
 classDiagram
     class Feature~State, Command, Event~ {
-        <<interface>>
-        +StateFlow~State~ state
-        +Flow~Event~ events
-        +execute(command: Command): suspend*
-        +close()
-    }
-    
-    class ReducerFeature~State, Command, Event~ {
-        -CoroutineScope scope
-        -Reducer~State, Command, Event~ reducer
-        -Channel~Command~ _commands
-        -MutableSharedFlow~Event~ _events
-        -Atomic~Map~Any, Job~~ jobs
-        -processEffect(effect: Effect)
-        -launchManaged(key: Any, block)
-        -cancelJob(key: Any)
-    }
-    
-    class Reducer~State, Command, Event~ {
-        <<interface>>
-        +reduce(state: State, command: Command): Transition~State, Event~*
-        +transition(state: State)
-        +action(key, fallback, block)
-        +stream(key, flow, strategy, fallback)
-        +cancel(key)
-    }
-    
-    class Transition~State, Event~ {
-        +State state
-        +List~Event~ events
-        +List~Effect~ effects
-    }
-    
-    class Effect {
-        <<sealed interface>>
-    }
-    
-    class Effect_Stream~Command~ {
-        +Any key
-        +Strategy strategy
-        +Flow~Command~ flow
-        +((Throwable) -> Command)? fallback
-    }
-    
-    class Effect_Action~Command~ {
-        +Any key
-        +() -> Command block
-        +((Throwable) -> Command)? fallback
-    }
-    
-    class Effect_Cancel {
-        +Any key
-    }
+<<interface>>
++StateFlow~State~ state
++Flow~Event~ events
++execute(command: Command): suspend*
++close()
+}
 
-    Effect <|.. Effect_Stream
-    Effect <|.. Effect_Action
-    Effect <|.. Effect_Cancel
-    
-    Feature <|.. ReducerFeature
-    ReducerFeature --> Reducer
-    ReducerFeature --> Event
-    ReducerFeature --> Effect
-    Reducer --> Transition
-   
+class ReducerFeature~State, Command, Event~ {
+-CoroutineScope scope
+-Reducer~State, Command, Event~ reducer
+-Channel~Command~ _commands
+-MutableSharedFlow~Event~ _events
+-Atomic~Map~ Any, Job~~ jobs
+-processEffect(effect: Effect)
+-launchManaged(key: Any, block)
+-cancelJob(key: Any)
+}
+
+class Reducer~State, Command, Event~ {
+<<interface>>
++reduce(state: State, command: Command): Transition~State, Event~*
++transition(state: State): Transition~State, Event~
+}
+
+class Transition~State, Event~ {
++State state
++List~Event~ events
++List~Effect~ effects
++event(event): Transition
++events(vararg events): Transition
++effect(effect): Transition
++effects(vararg effects): Transition
+}
+
+class Effect {
+<<sealedinterface>>
+}
+
+class Effect_Stream~Command~ {
++Any key
++Flow~Command~ flow
++Strategy strategy
++((Throwable) -> Command) ? fallback
+}
+
+class Effect_Action~Command~ {
++Any key
++(() -> Command) block
++((Throwable) -> Command) ? fallback
+}
+
+class Effect_Cancel {
++Any key
+}
+
+Effect <|.. Effect_Stream
+Effect <|.. Effect_Action
+Effect <|.. Effect_Cancel
+
+Feature <|.. ReducerFeature
+ReducerFeature --> Reducer
+ReducerFeature --> Transition
+ReducerFeature ..> Effect
+Reducer --> Transition
 ```
 
 ### State
 
-> [!TIP]
-> The idempotent nature of deterministic state allows you to implement functionality such as rolling back the state to a
-> previous version.
-
-A class or object that describes the current state of the functional unit (or component).
+An immutable data structure representing the current state of a component.
 
 ### Command
 
-A class or object that describes an action that entails updating state and/or producing effects.
+A message sent to the feature to request a state modification or trigger an effect.
 
 ### Event
 
-An interface that describes **events** caused by the execution of a command and the reduction of the state.
+A one-time notification for external subscribers (e.g. navigation actions, toasts, analytics).
 
 ### Effect
 
-> [!IMPORTANT]
-> Effects are the primary mechanism for managing side effects in version 3.0.0. They handle reactive streams and
-> deferred operations while maintaining separation from UI events.
+A declarative description of an asynchronous side effect executed outside the reduction function.
 
-An interface that describes **side effects** for managing asynchronous operations and reactive streams.
+#### Effect Types:
 
-#### Effect Types in version 3.0.0:
+- `Stream<out Command>`: Subscribes to an external `Flow<Command>` with automated lifecycle management.
+- `Action<out Command>`: Executes a one-off suspendable task with optional error fallback.
+- `Cancel`: Immediately terminates an ongoing `Action` or `Stream` by its key.
 
-- `Stream<out Command>` - for collecting reactive data streams with automatic lifecycle management
-- `Action<out Command>` - for executing deferred operations with error handling
-- `Cancel` - for cancelling ongoing operations by key
+#### Effect Strategies (for `Effect.Stream`):
 
-#### Effect Strategies
+- `Sequential`: Emits and processes commands sequentially (`flow.collect`).
+- `Restart`: Cancels previous processing when a new emission occurs (`flow.collectLatest`).
 
-The `Effect.Stream` supports two execution strategies to manage how data flows are collected within the`ReducerFeature`:
-
-- `Sequential`: Processes emitted commands one by one. It uses the standard collect mechanism, ensuring that every
-  command from the flow is executed in the order it was received.
-
-- `Restart`: Implements "latest-only" logic using collectLatest. If a new emission occurs before the previous command
-  processing is complete, the previous job is cancelled and replaced by the new one.
-
-#### Event vs Effect:
-
-- **Events** are for notifications and state changes (fire-and-forget)
-- **Effects** are for managing asynchronous operations and reactive streams
+---
 
 ### Feature
 
-An interface that takes three type parameters: `State`, `Command`, and `Event`.
-
-**A functional unit** or aggregate of business logic within isolated functionality.
-
-> [!NOTE]
-> The `Feature` interface extends `AutoCloseable`, allowing it to be used in try-with-resources patterns (Java) or `use`
-> blocks (Kotlin) for automatic resource management.
-
-#### Properties:
-
-- `state`: A read-only state flow that exposes the current state.
-- `events`: A flow that exposes the events produced by the feature.
-
-#### Methods:
-
-- `suspend execute(command)`: Submits a command for processing.
-- `close()`: Terminates all operations and cleans up resources.
+A lifecycle-aware container managing state emission, event propagation, and effect execution. It extends`AutoCloseable`.
 
 #### Creating a Feature:
 
--
-
-`invoke(initialState: State, scope: CoroutineScope, reducer: Reducer<State, Command, Event>, vararg initialCommands: Command)`:
-Returns a standard implementation of the Feature.
-
-##### Delegation (Recommended)
-
 ```kotlin
+// Instantiation
+val feature = Feature<SomeState, SomeCommand, SomeEvent>(
+    initialState = SomeState(),
+    scope = CoroutineScope(Dispatchers.Default + SupervisorJob()),
+    reducer = SomeReducer(),
+    SomeCommand.LoadInitialData
+)
+
+// Delegation pattern (recommended)
 class SomeFeature(reducer: SomeReducer) : Feature<SomeState, SomeCommand, SomeEvent> by Feature(
     initialState = SomeState(),
     scope = CoroutineScope(Dispatchers.Default + SupervisorJob()),
@@ -604,415 +532,209 @@ class SomeFeature(reducer: SomeReducer) : Feature<SomeState, SomeCommand, SomeEv
 )
 ```
 
-##### Instantiation
-
-```kotlin
-val feature = Feature<SomeState, SomeCommand, SomeEvent>(
-    initialState = SomeState(),
-    scope = CoroutineScope(Dispatchers.Default + SupervisorJob()),
-    reducer = SomeReducer(),
-    SomeCommand.LoadInitialData
-)
-```
-
-### ReducerFeature:
-
-The `ReducerFeature` class provides a reference implementation:
-
-- Uses a `Channel` for command processing with `UNLIMITED` capacity
-- Processes commands sequentially using `scan` operator
-- Separates events from side effects:
-    - **Events** are emitted externally
-    - **Effects** are processed internally (flow collections, deferred executions)
-- Provides automatic cleanup when closed
+---
 
 ### Reducer
 
-A functional interface that takes three generic type parameters: `State`, `Command`, and `Event`.
+A stateless functional interface:
 
-A **stateless component** responsible for reducing the input command to a new state, events, and effects.
+```kotlin
+interface Reducer<State, Command, Event in out> {
+    fun reduce(state: State, command: Command): Transition<State, Event>
+    fun transition(state: State) = Transition<State, Event>(state = state, events = emptyList(), effects = emptyList())
+}
+```
 
-#### Methods:
+#### Reducer DSL:
 
-- `reduce(state, command)`: Reduces the `State` with the given `Command` and returns a `Transition` containing new
-  state, events, and effects.
-
-- `transition(state)`: Creates a `Transition` with the given `State` and empty
-  events/effects lists. This is a convenience method for creating initial transitions.
-
-#### Helper DSL:
-
-- `action(key, fallback, block)`: Creates an `Effect.Action`. Useful for one-off asynchronous operations like a single
-  API call or database transaction.
-
-- `stream(key, flow, strategy, fallback)`: Creates an `Effect.Stream`. It allows the feature to react to long-running
-  data streams with a specific `Strategy`.
-
-- `cancel(key)`: Creates an `Effect.Cancel`. Immediately terminates any ongoing job (`Action` or `Stream`) associated
-  with the provided key.
-
-### Transition
-
-A data class that represents a state transition.
-
-#### Properties:
-
-- `state`: The new `State`.
-
-- `events`: A list of `Event`s emitted during the transition (for notifications).
-
-- `effects`: A list of `Effect`s produced during the transition (for side effect management).
-
-#### Helper DSL:
-
-- `event(event)`: Adds a single event to the transition
-
-- `events(vararg events)`: Adds multiple events to the transition
-
-- `effect(effect)`: Adds a single side effect to be processed
-
-- `effects(vararg effects)`: Adds multiple side effects to the transition
-
-### Effect System
-
-The effect system provides structured side effect management:
+- `transition(state)`: Initializes a `Transition` with empty event and effect lists.
+- `action(key, fallback) { ... }`: Creates an `Effect.Action`.
+- `stream(key, flow, strategy, fallback)`: Creates an `Effect.Stream`.
+- `cancel(key)`: Creates an `Effect.Cancel`.
 
 ```kotlin
 class SomeReducer : Reducer<SomeState, SomeCommand, SomeEvent> {
     override fun reduce(state: SomeState, command: SomeCommand) = when (command) {
-        is SomeCommand.HandleError -> transition(state).event(SomeEvent.NotifyError("Error: ${command.throwable.message}"))
+        is SomeCommand.HandleError ->
+            transition(state).event(SomeEvent.NotifyError(command.throwable.message.orEmpty()))
 
-        is SomeCommand.LoadData -> transition(state).effect(
-            stream(
-                key = "data_stream",
-                flow = observeUsers.execute(input = Unit).map(SomeCommand::UpdateData),
-                fallback = { throwable -> SomeCommand.HandleError(throwable) }
+        is SomeCommand.LoadData ->
+            transition(state).effect(
+                stream(
+                    key = "data_stream",
+                    flow = observeDataUseCase().map(SomeCommand::UpdateData),
+                    fallback = { throwable -> SomeCommand.HandleError(throwable) }
+                )
             )
-        )
 
-        is SomeCommand.UpdateData -> transition(state.copy(data = command.data)).event(SomeEvent.ShowSuccess("Data updated"))
+        is SomeCommand.UpdateData ->
+            transition(state.copy(data = command.data)).event(SomeEvent.ShowSuccess)
 
-        is SomeCommand.PerformAction -> transition(state).effect(
-            action(
-                key = "deferred_action",
-                block = {
-                    val result = performComplexCalculation()
-
-                    SomeCommand.OnResult(result)
-                },
-                fallback = { throwable -> SomeCommand.HandleError(throwable) }
+        is SomeCommand.PerformAction ->
+            transition(state).effect(
+                action(
+                    key = "save_action",
+                    block = {
+                        val result = repository.save()
+                        SomeCommand.OnSaved(result)
+                    },
+                    fallback = { throwable -> SomeCommand.HandleError(throwable) }
+                )
             )
-        )
 
-        is SomeCommand.Stop -> transition(state).effect(cancel(key = "data_stream"))
+        is SomeCommand.Stop ->
+            transition(state).effect(cancel(key = "data_stream"))
     }
 }
 ```
 
-## Mathematical Proof
+---
+
+## Mathematical Foundation
 
 ### Definition
 
-Let $S$ be the set of states, $C$ be the set of commands, $Ev$ be the set of events, and $Ef$ be the set of effects.
+Let $S$ be the set of states, $C$ the set of commands, $Ev$ the set of events, and $Ef$ the set of effects.
 
-We define a function $R: S \times C \rightarrow (S, Ev, Ef)$, which represents the reduction function that takes a state
-and a command as input and returns a new state, a set of events, and a set of effects.
+The state transition function is defined as:
+$$R: S \times C \rightarrow S \times \mathcal{P} (Ev) \times \mathcal{P} (Ef)$$
 
-### Proposition
+Where:
+$$R (s, c) = (s', ev, ef)$$
 
-The function $R$ satisfies the following properties:
+For convenience, we denote the state projection as:
+$$s \cdot c = \pi_S (R (s, c))$$
 
-- **Associativity**: For all $s \in S$, $c_1, c_2 \in C$, we have:
-  $$R(R(s, c_1), c_2) = R(s, [c_1, c_2])$$
-  where $[c_1, c_2]$ denotes the composition of commands $c_1$ and $c_2$.
+### Composition & Associativity
 
-- **Commutativity (under specific conditions)**: For all $s \in S$, $c_1, c_2 \in C$ such that $c_1 \circ c_2 = c_2
-  \circ c_1$, we have:
-  $$R(s, c_1) = R(s, c_2)$$
+Let $C^*$ be the free monoid of command sequences under concatenation ($\cdot$), with the empty sequence $\varepsilon$as
+identity:
+$$s \cdot \varepsilon = s$$
+$$s \cdot (c_1 \cdot c_2) = (s \cdot c_1) \cdot c_2$$
 
-### Proof of Associativity
+Extending $R$ inductively over a sequence of commands $W = [c_1, c_2, \dots, c_n] \in C^*$:
+$$R^*(s, \varepsilon) = (s, \emptyset, \emptyset)$$
+$$R^*(s, [c_1]) = R (s, c_1) = (s_1, ev_1, ef_1)$$
+$$R^*(s, [c_1, c_2]) = (s_2, ev_1 \cup ev_2, ef_1 \cup ef_2) \quad \text{where } R (s_1, c_2) = (s_2, ev_2, ef_2)$$
 
-Let $s \in S$, $c_1, c_2 \in C$. We need to show that:
-$$R(R(s, c_1), c_2) = R(s, c_1 \circ c_2)$$
+By monoid action properties, grouping of consecutive sub-sequences is associative:
+$$R^*(R_S^*(s, W_1), W_2) = R^*(s, W_1 \cdot W_2)$$
 
-1. **Apply Command $c_1$**:
-   $$R(s, c_1) = (s_1, ev_1, ef_1)$$
-   where $s_1$ is the new state, $ev_1$ are the events generated, and $ef_1$ are the effects generated by applying $c_1$
-   to state $s$.
+This guarantees that folding commands in batches or sequentially produces the identical final state and equivalent
+accumulated collections of events and effects.
 
-2. **Apply Command $c_2$ to the New State $s_1$**:
-   $$R(s_1, c_2) = (s_2, ev_2, ef_2)$$
-   where $s_2$ is the new state after applying $c_2$ to $s_1$, $ev_2$ are the events generated, and $ef_2$ are the
-   effects generated.
+### Conditional Commutativity
 
-3. **Sequential Application of Commands $c_1$ and $c_2$**:
-   $$R(s, c_1 \circ c_2) = (s_2, ev_1 \cup ev_2, ef_1 \cup ef_2)$$
-   where $c_1 \circ c_2$ denotes applying $c_1$ first, resulting in $s_1$, $ev_1$, and $ef_1$, and then applying $c_2$
-   to $s_1$, resulting in $s_2$, $ev_2$, and $ef_2$.
+In general state management, commands are non-commutative (e.g. `SetText("A")` followed by `Clear` is not equivalent to
+`Clear` followed by `SetText("A")`).
 
-Since both $R(R(s, c_1), c_2)$ and $R(s, c_1 \circ c_2)$ yield the same state $s_2$, combined events $ev_1 \cup ev_2$,
-and combined effects $ef_1 \cup ef_2$, we have:
-$$R(R(s, c_1), c_2) = R(s, c_1 \circ c_2)$$
+However, two commands $c_1, c_2 \in C$ are commutative if and only if their state transitions commute and their
+generated outputs are order-independent:
+$$s \cdot c_1 \cdot c_2 = s \cdot c_2 \cdot c_1$$
+$$\pi_{Ev, Ef} (R^*(s, [c_1, c_2])) = \pi_{Ev, Ef} (R^*(s, [c_2, c_1]))$$
 
-This shows that the reduction function satisfies associativity in the context of command composition.
-
-### Proof of Commutativity
-
-For commutativity under specific conditions where commands are commutative:
-
-Let $s \in S$, $c_1, c_2 \in C$. We need to show that:
-$$R(s, c_1 \circ c_2) = R(s, c_2 \circ c_1)$$
-
-1. **Apply Command $c_1$ and then $c_2$**:
-   $$R(s, c_1) = (s_1, ev_1, ef_1)$$
-   $$R(s_1, c_2) = (s_2, ev_2, ef_2)$$
-   where $s_2$ is the state resulting from applying $c_2$ to $s_1$, $ev_2$ are the events generated, and $ef_2$ are the
-   effects generated.
-
-2. **Apply Command $c_2$ and then $c_1$**:
-   $$R(s, c_2) = (s_1', ev_1', ef_1')$$
-   $$R(s_1', c_1) = (s_2', ev_2', ef_2')$$
-   where $s_2'$ is the state resulting from applying $c_1$ to $s_1'$, $ev_2'$ are the events generated, and $ef_2'$ are
-   the effects generated.
-
-Since $c_1$ and $c_2$ are commutative (i.e., $c_1 \circ c_2 = c_2 \circ c_1$), the states, events, and effects should be
-the same:
-$$(s_2, ev_1 \cup ev_2, ef_1 \cup ef_2) = (s_2', ev_1' \cup ev_2', ef_1' \cup ef_2')$$
-
-Thus, we have:
-$$R(s, c_1 \circ c_2) = R(s, c_2 \circ c_1)$$
-
-This demonstrates the commutativity of the reduction function under the specific condition of commutative commands.
+When this condition is satisfied:
+$$R^*(s, [c_1, c_2]) = R^*(s, [c_2, c_1])$$
 
 ### Conclusion
 
-We have successfully proved that the reduction function $R$ satisfies both associativity and commutativity under the
-given conditions.
-This ensures that the reduction function behaves predictably and consistently when applying commands in different
-sequences, which is essential for ensuring the correctness and reliability of the system.
+The state transition system forms a deterministic monoid action on state $S$, guaranteeing:
 
-The associativity property ensures that the order in which commands are applied does not affect the final state, events,
-and effects, while the commutativity property ensures that commands can be applied in any order without affecting the
-result under specific conditions.
-These properties provide a solid foundation for ensuring the correctness and reliability of the system, influencing its
-design and maintenance.
+- **Reproducibility**: Given an initial state $s_0$ and sequence $W$, the resulting state $s_n$ is strictly
+  deterministic.
+- **Testability**: The core logic is verified without mocking asynchronous schedulers or UI frameworks.
+
+---
 
 ## Comparison with popular patterns
 
 ### Model-View-Controller (MVC)
 
-- **Structure**: MVC separates data (Model) from the UI (View), with a Controller mediating between them.
-
-- **Contrast**: In **Reduce & Conquer**, the `Feature` and `Reducer` replace both the Model's state logic and the
-  Controller's orchestration.
-
-- **Advantage**: Unlike MVC, where controllers often become "massive" and maintain mutable state, the `Reducer` is a
-  stateless functional interface, making the logic predictable and easy to test in isolation.
+- **Contrast**: `Feature` and `Reducer` eliminate monolithic controllers and mutable model state.
+- **Advantage**: `Reducer` is a pure function, keeping business logic strictly deterministic.
 
 ### Model-View-ViewModel (MVVM)
 
-- **Structure**: MVVM relies on data binding and ViewModels to expose state to the UI.
-
-- **Contrast**: While a `Feature` can be used inside a ViewModel, it is not bound to the UI lifecycle.
-
-- **Advantage**: **Reduce & Conquer** provides a more rigid contract. MVVM often leads to fragmented logic where
-  multiple functions mutate the state directly. Here, state can only change through a formal `Transition` emitted by the
-  `Reducer`.
+- **Contrast**: Unlike ViewModel where multiple methods can freely mutate state fields concurrently, `Feature`
+  transitions can only be triggered via formal `Command` dispatch.
+- **Advantage**: Eliminates state race conditions and non-linear mutation chains.
 
 ### Model-View-Intent (MVI) & Redux
 
-- **Structure**: These patterns use a unidirectional data flow (UDF) where "Intents" or "Actions" update a global or
-  local store.
-
-- **Contrast**: **Reduce & Conquer** refines the MVI concept by strictly separating **Events** (one-time notifications)
-  from **Effects** (asynchronous operations).
-
-- **Advantage**: Redux often struggles with side effect "middleware" (like Thunk or Saga) which can be verbose. In
-  **Reduce & Conquer**, the `Effect` system is built-in and type-safe, using Coroutines and `AtomicFU` to manage
-  lifecycle and cancellation without external plugins.
+- **Contrast**: Strictly decouples one-shot UI notifications (`Event`) from asynchronous work (`Effect`).
+- **Advantage**: Side effects do not require complex external middleware (thunks/sagas); cancellation and reactive flows
+  are natively handled through Kotlin Coroutines and typed keys.
 
 ### The Elm Architecture (TEA)
 
-- **Structure**: TEA uses a `Model`, `Update`, and `Msg` cycle, famous for its reliability.
-
-- **Contrast**: **Reduce & Conquer** is essentially a JVM/Kotlin adaptation of TEA, but optimized for the modern
-  Coroutine-based ecosystem.
-
-- **Advantage**: It introduces the `Effect.Stream` and `Effect.Action` types, which allow for native handling of Flow
-  and suspend functions directly within the architecture, something TEA achieves through "Commands" but with less native
-  support for reactive streams.
+- **Contrast**: Native JVM/Kotlin adaptation designed specifically for Kotlin Coroutines, Kotlin Flow, and Compose.
+- **Advantage**: Direct support for long-running reactive flows via `Effect.Stream` alongside single-shot
+  `Effect.Action`.
 
 ### Actor Model
 
-- **Structure**: Actors are independent, concurrent computational units that communicate via asynchronous message
-  passing. Each actor maintains its own private state and processes messages sequentially from its "mailbox."
+- **Contrast**: Like an Actor, `Feature` isolates internal state and processes commands sequentially via a Kotlin
+  `Channel`.
+- **Advantage**: Unlike traditional actors that scatter transition rules across message handlers, `Reduce & Conquer`
+  concentrates all logic in a single pure reduction contract.
 
-- **Contrast**: A `Feature` operates similarly to an Actor: it encapsulates state, processes messages (`Command`) via a
-  `Channel` (serving as the mailbox), and isolates its internal logic. However, **Reduce & Conquer** provides a more
-  formal mathematical structure with explicit state transitions and a dedicated side effect system built directly into
-  the architecture.
-
-- **Advantage**: Unlike traditional Actor frameworks (like Akka) which require complex setup and explicit supervision
-  hierarchies, **Reduce & Conquer** is lightweight and leverages Kotlin-native structured concurrency (
-  `Channel.UNLIMITED` +
-  `scan` operator) to guarantee thread-safe sequential processing. Crucially, while Actors often scatter business logic
-  across various message handlers, **Reduce & Conquer** centralizes all transition logic in a pure `Reducer` function —
-  following the mathematical model:
-  $$S \times C \rightarrow (S, Ev, Ef)$$
-  This makes the system deterministic, easier to debug, and far more testable than the often unpredictable emergent
-  behavior of raw Actor systems.
-
-### Finite State Machines (FSM)
-
-- **Structure**: An FSM moves between a finite number of states based on inputs.
-
-- **Contrast**: The `Reducer` is a mathematical implementation of a State Transition Function:
-  $S \times C \rightarrow (S, Ev, Ef)$.
-
-- **Advantage**: While many FSM libraries are purely synchronous, **Reduce & Conquer** is an "Async-FSM." It allows
-  transitions to trigger long-running operations (`Effect.Stream`) that eventually feed back into the machine as new
-  commands, making it ideal for complex protocols like OAuth handshakes or multi-step file processing.
-
-### Command Query Responsibility Segregation (CQRS)
-
-- **Structure**: CQRS separates the models for reading and writing data.
-
-- **Contrast**: The `execute(Command)` method represents the "Write" side, while the `StateFlow` represents the "Read"
-  side (the projection).
-
-- **Advantage**: By using a `Reducer`, the "Write" logic is centralized and deterministic. The "Read" side is always a
-  consistent snapshot of the state, ensuring that the UI or any consuming service never sees an intermediate or
-  corrupted state.
-
-### Event-Driven Architecture (EDA)
-
-- **Structure**: Systems react to a stream of events.
-
-- **Contrast**: **Reduce & Conquer** treats every input as a `Command` and can produce a stream of `Event` objects for
-  external subscribers.
-
-- **Advantage**: It provides "Structured Reactivity." Instead of a chaotic web of event listeners, every event is a
-  byproduct of a state transition, providing a clear audit trail of why an event was fired.
+---
 
 ## Clean Architecture
-
-**Clean Architecture** is a software design pattern that separates the application's business logic into layers, each
-with its own responsibilities.
-
-The main idea is to create a clear separation of concerns, making it easier to maintain, test, and scale the system.
 
 ```mermaid
 graph LR
     subgraph "Presentation Layer"
-        View["View"] --> Feature["Feature"]
+        View["View (Compose)"] --> Feature["Feature"]
         Feature["Feature"] --> Reducer["Reducer"]
     end
 
     subgraph "Domain Layer"
-        UseCase["Use Case"] --> Entity["Entity"]
-        UseCase["Use Case"] --> Service["Service"]
+        Reducer --> UseCase["Use Case"]
+        UseCase --> Entity["Entity"]
     end
 
     subgraph "Infrastructure Layer"
-        Service["Service"] --> Repository["Repository"]
-        Repository["Repository"] --> External["Network / FileSystem / DB"]
+        UseCase --> Repository["Repository"]
+        Repository --> External["Network / DB / Bluetooth"]
     end
-
-    Reducer --> UseCase
 ```
-
-**Clean Architecture** can be represented as follows:
-
-```kotlin
-View(
-    Feature(                    // Manages Events (notifications) and Effects (side operations)
-        Reducer(                // Produces State, Events, and Effects
-            UseCase(            // Orchestrates specific business scenarios
-                Service(        // Public API and subsystem-specific logic
-                    Repository  // Encapsulates data persistence
-                )
-            )
-        )
-    )
-)
-```
-
-> [!TIP]
-> Organize your package structure by overall model or functionality rather than by purpose.
-> This type of architecture is called **"screaming"**.
-
-### The architecture is composed of the following layers:
-
-#### Entities
-
-Representing the business domain, such as users, products, or orders.
-
-#### Use Cases
-
-Defining the actions that can be performed on the entities, such as logging in, creating an order, or updating a user.
-
-#### Interface Adapters
-
-Handling communication between the application and external systems, such as databases, networks, or file systems.
-
-#### Frameworks and Drivers
-
-Providing the necessary infrastructure for the application to run, such as web servers, databases, or operating systems.
-
-As a general-purpose pattern, `Reduce & Conquer` can be used to implement the `Presentation` Layer, coordinate
-`Use Cases`, or manage state in other layers of `Clean Architecture`.
 
 ### Working with data flows
 
-> [!NOTE]
-> Although this example uses Jetpack Compose, the Feature can be easily consumed by any Flow-based system (CLI, Ktor
-> server-side, etc.)
-
-Version 3.0.0 simplifies working with data flows through the `Effect.Stream` type. The `ReducerFeature` automatically
-manages the lifecycle of flow collections.
-
 ```kotlin
-data class User(val id: String)
-
-interface UserService {
-    suspend fun observeUsers(): Result<Flow<List<User>>>
-}
-
-class ObserveUsers(private val service: UserService) : UseCase<Unit, Flow<List<User>>> {
-    override suspend fun execute(input: Unit) = service.observeUsers()
-}
+data class User(val id: String, val name: String)
 
 data class UserState(val users: List<User> = emptyList())
 
 sealed interface UserCommand {
     data object LoadUsers : UserCommand
-
     data class UpdateUsers(val users: List<User>) : UserCommand
-
     data class HandleError(val throwable: Throwable) : UserCommand
 }
 
 sealed interface UserEvent {
     data class NotifyError(val message: String) : UserEvent
-
     data class ShowSuccess(val message: String) : UserEvent
 }
 
 class UserReducer(
-    private val observeUsers: ObserveUsers,
+    private val observeUsersUseCase: ObserveUsersUseCase
 ) : Reducer<UserState, UserCommand, UserEvent> {
     override fun reduce(state: UserState, command: UserCommand) = when (command) {
         UserCommand.LoadUsers -> transition(state).effect(
             stream(
-                key = "users_flow",
-                flow = observeUsers.execute(input = Unit).map(UserCommand::UpdateUsers),
+                key = "users_stream",
+                flow = observeUsersUseCase().map(UserCommand::UpdateUsers),
                 fallback = { throwable -> UserCommand.HandleError(throwable) }
             )
         )
 
-        is UserCommand.UpdateUsers -> transition(state.copy(users = command.users)).event(UserEvent.ShowSuccess("Users updated"))
+        is UserCommand.UpdateUsers ->
+            transition(state.copy(users = command.users)).event(UserEvent.ShowSuccess("Users updated"))
 
-        is UserCommand.HandleError -> transition(state).event(UserEvent.NotifyError("Error: ${command.throwable.message}"))
+        is UserCommand.HandleError ->
+            transition(state).event(UserEvent.NotifyError("Failed: ${command.throwable.message}"))
     }
 }
 
@@ -1030,163 +752,65 @@ fun UserScreen(feature: UserFeature) {
     LaunchedEffect(Unit) {
         feature.events.collect { event ->
             when (event) {
-                is UserEvent.NotifyError -> {
-                    // Show error notification
-                    showSnackbar(event.message)
-                }
+                is UserEvent.NotifyError -> showSnackbar(event.message)
+                is UserEvent.ShowSuccess -> showSnackbar(event.message)
             }
         }
     }
-
-    // UI rendering...
 }
 ```
 
+---
+
 ### Testing
 
-It is assumed that all the important logic is contained in the `Reducer`, which means that the testing pipeline can be
-roughly represented as follows:
+Because business logic is encapsulated in pure functions, reducers can be verified synchronously without mocking
+coroutine scopes:
 
 ```kotlin
-val reducer = MyReducer()
+@Test
+fun `load data produces stream effect`() {
+    val reducer = UserReducer(observeUsersUseCase)
+    val initialState = UserState()
 
-val (actualState, actualEvents, actualEffects) = reducer.reduce(initialState, command)
+    val transition = reducer.reduce(initialState, UserCommand.LoadUsers)
 
-assertEquals(expectedState, actualState)
-assertEquals(expectedEvents, actualEvents)
-assertEquals(expectedEffects, actualEffects)
+    assertEquals(initialState, transition.state)
+    assertEquals(0, transition.events.size)
+    assertEquals(1, transition.effects.size)
+    assertIs<Effect.Stream<*>>(transition.effects.first())
+}
 ```
+
+---
 
 ## Example (Proof of Concept)
 
 ![Example](media/demonstration.gif)
 
-A cross-platform Pokédex application demonstrating the **Reduce & Conquer** architecture in practice.
-This proof of concept validates the mathematical foundations while providing a real-world implementation.
+A cross-platform Pokédex application demonstrating **Reduce & Conquer** in practice.
 
-```mermaid
-graph TD
-    subgraph "Use Case"
-        GetMaxAttributeValue["Get Max Attribute Value"]
-        GetDailyPokemon["Get Daily Pokemon"]
-        GetPokemons["Get Pokemons"]
-        InitializeFilters["Initialize Filters"]
-        GetFilters["Get Filters"]
-        SelectFilter["Select Filter"]
-        UpdateFilter["Update Filter"]
-        ResetFilter["Reset Filter"]
-        ResetFilters["Reset Filters"]
-        CardsReducer["Cards Reducer"]
-        ChangeSort["Change Sort"]
-    end
-
-    subgraph "Navigation"
-        NavigationView["Navigation View"] --> NavigationFeature["Navigation Feature"]
-        NavigationFeature["Navigation Feature"] --> NavigationReducer["Navigation Reducer"]
-    end
-
-    NavigationReducer["Navigation Reducer"] --> NavigationCommand["Navigation Command"]
-    NavigationCommand["Navigation Command"] --> DailyView["Daily View"]
-    NavigationCommand["Navigation Command"] --> PokedexView["Pokedex View"]
-
-    subgraph "Daily"
-        DailyView["Daily View"] --> DailyFeature["Daily Feature"]
-        DailyFeature["Daily Feature"] --> DailyReducer["Daily Reducer"]
-    end
-
-    DailyReducer["Daily Reducer"] --> GetMaxAttributeValue["Get Max Attribute Value"]
-    DailyReducer["Daily Reducer"] --> GetDailyPokemon["Get Daily Pokemon"]
-
-    subgraph "Pokedex"
-        PokedexView["Pokedex View"] --> PokedexFeature["Pokedex Feature"]
-        PokedexFeature["Pokedex Feature"] --> PokedexReducer["Pokedex Reducer"]
-        PokedexReducer["Pokedex Reducer"] --> CardsReducer["Cards Reducer"]
-        PokedexReducer["Pokedex Reducer"] --> FilterReducer["Filter Reducer"]
-        PokedexReducer["Pokedex Reducer"] --> SortReducer["Sort Reducer"]
-    end
-
-    PokedexReducer["Pokedex Reducer"] --> CardsReducer["Cards Reducer"]
-    CardsReducer["Cards Reducer"] --> GetMaxAttributeValue["Get Max Attribute Value"]
-    CardsReducer["Cards Reducer"] --> GetPokemons["Get Pokemons"]
-    PokedexReducer["Pokedex Reducer"] --> FilterReducer["Filter Reducer"]
-    FilterReducer["Filter Reducer"] --> InitializeFilters["Initialize Filters"]
-    FilterReducer["Filter Reducer"] --> GetFilters["Get Filters"]
-    FilterReducer["Filter Reducer"] --> SelectFilter["Select Filter"]
-    FilterReducer["Filter Reducer"] --> UpdateFilter["Update Filter"]
-    FilterReducer["Filter Reducer"] --> ResetFilter["Reset Filter"]
-    FilterReducer["Filter Reducer"] --> ResetFilters["Reset Filters"]
-    PokedexReducer["Pokedex Reducer"] --> SortReducer["Sort Reducer"]
-    SortReducer["Sort Reducer"] --> CardsReducer["Cards Reducer"]
-    SortReducer["Sort Reducer"] --> ChangeSort["Change Sort"]
-```
-
-### Features
-
-#### Navigation feature functionality:
-
-- Switching between Daily and Pokedex screens (functionality).
-
-#### Daily feature functionality:
-
-- Get a Pokemon of the Day card based on the current day's timestamp
-
-#### Pokedex feature functionality:
-
-- Getting a grid of Pokemon cards
-- Search by name
-- Multiple filtering by criteria
-- Reset filtering
-- Sorting by criteria
-
-> [!NOTE]
-> The Pokemon card is a double-sided rotating card where
-> - front side contains name, image and type affiliation
-> - back side contains name and hexagonal skill graph
-
-### Libraries
+### Libraries Used in POC
 
 - Jetpack Compose Multiplatform
-- Kotlin Coroutines
-- Kotlin Flow
-- Kotlin AtomicFU
-- Kotlin Datetime
-- Kotlin Serialization Json
+- Kotlin Coroutines & Flow
+- Kotlinx AtomicFU
+- Kotlinx Datetime
+- Kotlinx Serialization
 - Koin Dependency Injection
 - Kotlin Multiplatform UUID
-- Kotlin Coroutines Test
-- Mockk
+
+---
 
 ## More examples
 
-- [haskcore](https://github.com/numq/haskcore) - A lightweight and standalone Haskell IDE powered by Compose Desktop
-- [GrokViewer](https://github.com/numq/grok-viewer) - An application for viewing, filtering, and exporting binary data
-  from
-  Grok AI (xAI) archives into human-readable formats
-- [StarsNoMore](https://github.com/numq/StarsNoMore) - An application for getting a summary of statistics and traffic of
-  a user's GitHub repositories
-- [Klarity](https://github.com/numq/Klarity) - Compose Desktop media player library demonstration (example)
-  project
-- [camera-capture](https://github.com/numq/camera-capture) - Part of a project (mobile application) that provides the
-  ability to take pictures with a smartphone camera and use them in the ComfyUI workflow
-- [compose-desktop-media-player](https://github.com/numq/compose-desktop-media-player) - Examples of implementing a
-  media (audio/video) player for Compose Desktop using various libraries
+- [haskcore](https://github.com/numq/haskcore) - A lightweight standalone Haskell IDE powered by Compose Desktop
+- [GrokViewer](https://github.com/numq/grok-viewer) - Application for viewing, filtering, and exporting Grok AI archives
+- [StarsNoMore](https://github.com/numq/StarsNoMore) - GitHub repositories statistics and traffic summary tool
+- [Klarity](https://github.com/numq/Klarity) - Compose Desktop media player
+
+---
 
 ## License
 
 This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-
-___
-
-<p align="center">
-  <a href="https://numq.github.io/support">
-    <img src="https://api.qrserver.com/v1/create-qr-code/?size=112x112&data=https://numq.github.io/support&bgcolor=1a1b26&color=7aa2f7" 
-         width="112" 
-         height="112" 
-         style="border-radius: 4px;" 
-         alt="QR code">
-  </a>
-  <br>
-  <a href="https://numq.github.io/support" style="text-decoration: none;">
-    <code><font color="#bb9af7">numq.github.io/support</font></code>
-  </a>
-</p>
