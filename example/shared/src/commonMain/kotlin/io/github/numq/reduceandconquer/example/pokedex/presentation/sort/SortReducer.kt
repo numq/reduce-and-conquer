@@ -1,14 +1,14 @@
 package io.github.numq.reduceandconquer.example.pokedex.presentation.sort
 
+import io.github.numq.reduceandconquer.Effect
+import io.github.numq.reduceandconquer.Reducer
+import io.github.numq.reduceandconquer.effect
+import io.github.numq.reduceandconquer.event
 import io.github.numq.reduceandconquer.example.pokedex.presentation.PokedexCommand
 import io.github.numq.reduceandconquer.example.pokedex.presentation.PokedexEvent
 import io.github.numq.reduceandconquer.example.pokedex.presentation.PokedexInteractionMode
 import io.github.numq.reduceandconquer.example.pokedex.presentation.PokedexState
 import io.github.numq.reduceandconquer.example.pokedex.sort.ChangeSort
-import io.github.numq.reduceandconquer.Effect
-import io.github.numq.reduceandconquer.Reducer
-import io.github.numq.reduceandconquer.effect
-import io.github.numq.reduceandconquer.event
 
 internal class SortReducer(
     private val changeSort: ChangeSort,
