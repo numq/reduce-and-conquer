@@ -1,5 +1,9 @@
 package io.github.numq.reduceandconquer.example.pokedex.presentation.filter
 
+import io.github.numq.reduceandconquer.Reducer
+import io.github.numq.reduceandconquer.action
+import io.github.numq.reduceandconquer.effect
+import io.github.numq.reduceandconquer.event
 import io.github.numq.reduceandconquer.example.pokedex.filter.PokedexFilter
 import io.github.numq.reduceandconquer.example.pokedex.filter.ResetFilter
 import io.github.numq.reduceandconquer.example.pokedex.filter.ResetFilters
@@ -8,10 +12,6 @@ import io.github.numq.reduceandconquer.example.pokedex.presentation.PokedexComma
 import io.github.numq.reduceandconquer.example.pokedex.presentation.PokedexEvent
 import io.github.numq.reduceandconquer.example.pokedex.presentation.PokedexInteractionMode
 import io.github.numq.reduceandconquer.example.pokedex.presentation.PokedexState
-import io.github.numq.reduceandconquer.Reducer
-import io.github.numq.reduceandconquer.action
-import io.github.numq.reduceandconquer.effect
-import io.github.numq.reduceandconquer.event
 
 internal class FilterReducer(
     private val resetFilter: ResetFilter,
