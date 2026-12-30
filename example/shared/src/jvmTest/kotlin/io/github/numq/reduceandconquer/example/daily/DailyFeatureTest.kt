@@ -1,12 +1,12 @@
 package io.github.numq.reduceandconquer.example.daily
 
+import io.github.numq.reduceandconquer.Feature
 import io.github.numq.reduceandconquer.example.card.FlippableCard
 import io.github.numq.reduceandconquer.example.pokedex.GetPokedex
 import io.github.numq.reduceandconquer.example.pokedex.Pokedex
 import io.github.numq.reduceandconquer.example.pokedex.PokedexService
 import io.github.numq.reduceandconquer.example.pokemon.PokemonProvider
 import io.github.numq.reduceandconquer.example.pokemon.toPokemon
-import io.github.numq.reduceandconquer.Feature
 import io.mockk.clearAllMocks
 import io.mockk.coVerify
 import io.mockk.every
