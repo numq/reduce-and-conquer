@@ -3,7 +3,6 @@ package io.github.numq.reduceandconquer.example.pokemon
 import io.github.numq.reduceandconquer.example.file.FileProvider
 import kotlinx.coroutines.flow.lastOrNull
 import kotlinx.coroutines.test.runTest
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
